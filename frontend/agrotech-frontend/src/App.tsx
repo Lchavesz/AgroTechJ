@@ -17,7 +17,9 @@ import type {
 import { ControleConsumoAgua } from './components/ControleConsumoAgua'
 import { GraficoConsumo } from './components/GraficoConsumo'
 import { HistoricoIrrigacaoTable } from './components/HistoricoIrrigacaoTable'
+import { InstallPwaBanner, InstallPwaButton } from './components/InstallPwaPrompt'
 import { API_BASE, HEALTH_URL } from './config/api'
+import { usePwaInstall } from './pwa/pwaInstall'
 
 export interface Leitura {
   id: string
@@ -194,6 +196,8 @@ function normalizarHistorico(item: Record<string, unknown>, index = 0): Historic
 }
 
 export default function App() {
+  const pwa = usePwaInstall()
+
   // ---------------------------------------------------------
   // 1. Estado da Telemetria de Sensores (Original Preservado)
   // ---------------------------------------------------------
@@ -731,8 +735,11 @@ export default function App() {
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
               Polling a cada 5s
             </div>
+            <InstallPwaButton pwa={pwa} />
           </div>
         </header>
+
+        <InstallPwaBanner pwa={pwa} />
 
         {/* Alerta de erro de conexão com telemetria (Preservado) */}
         {erroConexao && (
