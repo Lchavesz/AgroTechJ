@@ -1,5 +1,6 @@
 
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <DHT.h>
 #include <math.h>
@@ -14,7 +15,7 @@ const char* WIFI_SSID = "Wokwi-GUEST";
 const char* WIFI_PASSWORD = "";
 
 // BACKEND
-const char* BACKEND_URL = "http://host.wokwi.internal:3333";
+const char* BACKEND_URL = "https://agrotechj.onrender.com";
 
 const char* ROTA_LEITURAS = "/api/leituras/simular";
 const char* ROTA_EVENTOS = "/api/irrigacao/automatica/evento";
@@ -104,17 +105,26 @@ bool enviarPOST(const char* rota, const String& payload) {
     return false;
   }
 
-  WiFiClient cliente;
-  HTTPClient http;
-
   String url = String(BACKEND_URL) + rota;
+  const bool usaHttps = url.startsWith("https://");
 
-  if (!http.begin(cliente, url)) {
+  WiFiClient clienteHttp;
+  WiFiClientSecure clienteHttps;
+  if (usaHttps) {
+    clienteHttps.setInsecure();
+  }
+
+  HTTPClient http;
+  const bool iniciado = usaHttps
+    ? http.begin(clienteHttps, url)
+    : http.begin(clienteHttp, url);
+
+  if (!iniciado) {
     Serial.println("Falha ao iniciar HTTP.");
     return false;
   }
 
-  http.setTimeout(8000);
+  http.setTimeout(15000);
   http.addHeader("Content-Type", "application/json");
 
   Serial.println("\nEnviando para:");
