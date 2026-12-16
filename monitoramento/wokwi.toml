@@ -1,0 +1,11 @@
+[wokwi]
+version = 1
+firmware = "build/monitoramento.ino.merged.bin"
+elf = "build/monitoramento.ino.elf"
+
+[net]
+gateway = "ws://localhost:9011"
+
+[[net.forward]]
+from = "localhost:3333"
+to = "target:3333"

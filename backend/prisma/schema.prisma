@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model LeituraSensor {
+  id            String   @id @default(uuid())
+  fazenda       String
+  setor         String
+  temperaturaAr Float?   @map("temperatura_ar")
+  umidadeAr     Float?   @map("umidade_ar")
+  umidadeSolo   Int      @map("umidade_solo")
+  recebidoEm    DateTime @default(now()) @map("recebido_em")
+
+  @@map("leituras_sensores")
+}
+
+enum ModoAcionamento {
+  MANUAL
+  AUTOMATICO
+}
+
+enum StatusIrrigacao {
+  EM_ANDAMENTO
+  CONCLUIDA
+  FALHA
+  CANCELADA
+}
+
+enum TipoMedicaoConsumo {
+  ESTIMADO
+  MEDIDO
+}
+
+model HistoricoIrrigacao {
+  id               String             @id @default(uuid())
+  fazenda          String
+  setor            String
+  iniciadoEm       DateTime           @default(now()) @map("iniciado_em")
+  finalizadoEm     DateTime?          @map("finalizado_em")
+  duracaoSegundos  Int?               @map("duracao_segundos")
+  consumoLitros    Float?             @map("consumo_litros")
+  tipoConsumo      TipoMedicaoConsumo @default(ESTIMADO) @map("tipo_consumo")
+  modoAcionamento  ModoAcionamento    @default(MANUAL) @map("modo_acionamento")
+  status           StatusIrrigacao    @default(EM_ANDAMENTO)
+  vazaoConfigurada Float?             @map("vazao_configurada")
+  observacao       String?
+
+  criadoEm         DateTime           @default(now()) @map("criado_em")
+  atualizadoEm     DateTime           @updatedAt @map("atualizado_em")
+
+  @@index([iniciadoEm])
+  @@index([status])
+  @@index([fazenda, setor])
+  @@map("historico_irrigacao")
+}

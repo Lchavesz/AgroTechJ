@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: agrotech-backend
+    runtime: docker
+    plan: 0.5c-512mb
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    preDeployCommand: npx prisma migrate deploy
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agrotech-db
+          property: connectionString
+      - key: MQTT_BROKER_URL
+        value: mqtt://127.0.0.1:1885
+
+databases:
+  - name: agrotech-db
+    databaseName: agrotech_db
+    user: agrotech_user
+    plan: 0.1c-256mb
