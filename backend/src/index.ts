@@ -2,11 +2,12 @@ import "dotenv/config";
 import express, { Request, Response } from "express";
 import cors from "cors";
 import mqtt from "mqtt";
-import { createServer } from "net";
+import { createServer, Server as NetServer } from "net";
 import { Aedes } from "aedes";
 import { prisma } from "./config/database";
 import { MQTT_CONFIG } from "./config/mqtt";
 import { IRRIGACAO_CONFIG } from "./config/irrigacao";
+import { buildCorsOptions } from "./config/cors";
 
 
 
@@ -35,29 +36,41 @@ async function bootstrap() {
   console.log("🌱 AGROTECH - SISTEMA DE TELEMETRIA E IRRIGAÇÃO 🌱");
   console.log("==================================================");
 
-  // 0. Inicialização do Broker MQTT Interno (Aedes) na porta 1885
-  const aedes = await Aedes.createBroker({ connectTimeout: 0 });
-  const aedesPort = 1885;
-  const aedesServer = createServer(aedes.handle);
+  // 0. Inicialização do Broker MQTT Interno (Aedes) quando configurado para broker local
+  const usaBrokerInterno =
+    process.env.ENABLE_INTERNAL_MQTT === "true" ||
+    MQTT_CONFIG.brokerUrl.includes("127.0.0.1") ||
+    MQTT_CONFIG.brokerUrl.includes("localhost");
 
-  aedes.on("clientError", (client, err) => {
-    console.warn(`[Broker Interno] Erro no cliente ${client?.id || "desconhecido"}:`, err.message);
-  });
+  let aedes: Aedes | null = null;
+  let aedesServer: NetServer | null = null;
 
-  aedes.on("connectionError", (_client, err) => {
-    console.warn(`[Broker Interno] Erro de conexão:`, err.message);
-  });
+  if (usaBrokerInterno) {
+    aedes = await Aedes.createBroker({ connectTimeout: 0 });
+    const aedesPort = Number(process.env.MQTT_PORT) || 1885;
+    aedesServer = createServer(aedes.handle);
 
-  await new Promise<void>((resolve, reject) => {
-    aedesServer.listen(aedesPort, () => {
-      console.log(`[Broker Interno] Servidor MQTT rodando com sucesso na porta ${aedesPort}!`);
-      resolve();
+    aedes.on("clientError", (client, err) => {
+      console.warn(`[Broker Interno] Erro no cliente ${client?.id || "desconhecido"}:`, err.message);
     });
-    aedesServer.on("error", (err) => {
-      console.error(`[Broker Interno] Falha ao iniciar na porta ${aedesPort}:`, err);
-      reject(err);
+
+    aedes.on("connectionError", (_client, err) => {
+      console.warn(`[Broker Interno] Erro de conexão:`, err.message);
     });
-  });
+
+    await new Promise<void>((resolve, reject) => {
+      aedesServer!.listen(aedesPort, () => {
+        console.log(`[Broker Interno] Servidor MQTT rodando com sucesso na porta ${aedesPort}!`);
+        resolve();
+      });
+      aedesServer!.on("error", (err) => {
+        console.error(`[Broker Interno] Falha ao iniciar na porta ${aedesPort}:`, err);
+        reject(err);
+      });
+    });
+  } else {
+    console.log(`[MQTT] Usando broker externo configurado em ${MQTT_CONFIG.brokerUrl}`);
+  }
 
   // 1. Injeção de Dependências - Monitoramento
   const leiturasRepository = new PrismaLeiturasRepository(prisma);
@@ -126,7 +139,7 @@ async function bootstrap() {
 
   // 6. Servidor HTTP Express
   const app = express();
-  app.use(cors());
+  app.use(cors(buildCorsOptions()));
   app.use(express.json());
 
   // Rota de Healthcheck
@@ -216,8 +229,12 @@ async function bootstrap() {
     await leituraSensorWorker.parar();
     await irrigacaoBombaWorker.parar();
     mqttClientBomba.end(true);
-    aedesServer.close();
-    aedes.close();
+    if (aedesServer) {
+      aedesServer.close();
+    }
+    if (aedes) {
+      aedes.close();
+    }
     await prisma.$disconnect();
     console.log("👋 Aplicação finalizada com segurança.");
     process.exit(0);

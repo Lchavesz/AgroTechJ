@@ -15,8 +15,14 @@ services:
         fromDatabase:
           name: agrotech-db
           property: connectionString
+      - key: CORS_ORIGIN
+        value: "*"
       - key: MQTT_BROKER_URL
         value: mqtt://127.0.0.1:1885
+      - key: BOMBA_VAZAO_LITROS_MINUTO
+        value: "25.0"
+      - key: APP_TIMEZONE
+        value: America/Sao_Paulo
 
 databases:
   - name: agrotech-db

@@ -17,6 +17,7 @@ import type {
 import { ControleConsumoAgua } from './components/ControleConsumoAgua'
 import { GraficoConsumo } from './components/GraficoConsumo'
 import { HistoricoIrrigacaoTable } from './components/HistoricoIrrigacaoTable'
+import { API_BASE, HEALTH_URL } from './config/api'
 
 export interface Leitura {
   id: string
@@ -50,8 +51,6 @@ export interface RespostaLeiturasApi {
   total?: number
   dados?: LeituraRaw[]
 }
-
-const API_BASE = 'http://localhost:3333/api'
 
 // Helper para calcular datas de filtro para consulta ao backend
 function calcularIntervaloDatas(filtro: FiltroPeriodo): {
@@ -388,7 +387,7 @@ export default function App() {
       const res = await axios.get<{
         status?: string
         configuracoes?: { vazaoConfiguradaLPM?: number }
-      }>('http://localhost:3333/health')
+      }>(HEALTH_URL)
       if (res.data?.configuracoes?.vazaoConfiguradaLPM) {
         setVazaoBomba(Number(res.data.configuracoes.vazaoConfiguradaLPM))
       }

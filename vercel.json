@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd frontend/agrotech-frontend && npm ci",
+  "buildCommand": "cd frontend/agrotech-frontend && npm run build",
+  "outputDirectory": "frontend/agrotech-frontend/dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -1,7 +1,8 @@
-
 FROM node:20-alpine
 
 WORKDIR /app
+
+RUN apk add --no-cache openssl
 
 COPY package*.json ./
 
@@ -18,4 +19,4 @@ RUN npm run build
 
 EXPOSE 3333
 
-CMD ["npm", "start"]
+CMD ["sh", "-c", "npx prisma migrate deploy && exec node dist/index.js"]
